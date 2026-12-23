@@ -1073,16 +1073,42 @@ function flexArm(pathPoints,sz,col,t,phase,balls=false){
   }
   for(let i=3;i<N-2;i+=max(4,ri(N/7))){let [x,y,r]=pts[i];ell(x,y+r*.37,2,1,'#ffd8be')}
 }
+// In WebKit, rotating individual one-pixel fillRect strips under a curved
+// clip can erase parts of the face. Keep the pixel grid but fill each shape once.
+function faceOval(x,y,a,b,k){
+  const h=ri(b);
+  if(h<1)return ink(x-a,y,2*a+1,1,k);
+  const cx=ri(x),cy=ri(y),edge=i=>ri(a*sqrt(1-sqr(i/(h+.18))));
+  const p=new Path2D();
+  for(let side of [1,-1]){
+    const mid=cx+(side>0?1:0),top=cy+(side>0?0:1);
+    let last=mid+side*edge(-h);
+    if(side===1)p.moveTo(last,top-h);
+    else p.lineTo(last,top+h);
+    for(let i=1-h;i<=h;i++){
+      const next=mid+side*edge(i);
+      if(next===last)continue;
+      const row=top+side*i;
+      p.lineTo(last,row);p.lineTo(next,row);
+      last=next;
+    }
+    p.lineTo(last,top+side*(h+1));
+  }
+  p.closePath();c.fillStyle=k;c.fill(p);
+}
+function faceRect(x,y,w,h,k){
+  const p=new Path2D();p.rect(ri(x),ri(y),ri(w),ri(h));path(p,k)
+}
 function eye(x,y,r,open,gaze,down,iris='#69928d',straight=false){
   save();at(x,y);if(open<.45){
     path('M '+(-r*.94)+' 2 Q 0 '+(-r*.65)+' '+r*.94+' 2','#1b1831',3);restore();return;
   }
   c.scale(1,open);
-  ell(0,1,r+2,r*1.17+2,'#271c40');ell(0,1,r,r*1.17,'#fbf2de');
+  faceOval(0,1,r+2,r*1.17+2,'#271c40');faceOval(0,1,r,r*1.17,'#fbf2de');
   at(gaze*(r*.21),down*r*.21);
-  ell(0,0,r*.82,r*1.03,'#1b213e');ell(0,3,r*.76,r*.76,iris);ell(0,0,r*.61,r*.81,'#080f27');
-  ell(-r*.27,-r*.47,r*.27,r*.29,'#fffbe4');ell(r*.32,-r*.04,r*.13,r*.14,'#efffff');
-  ink(-r*.13,r*.72,max(1,r*.2),max(1,r*.13),'#aff5de');
+  faceOval(0,0,r*.82,r*1.03,'#1b213e');faceOval(0,3,r*.76,r*.76,iris);faceOval(0,0,r*.61,r*.81,'#080f27');
+  faceOval(-r*.27,-r*.47,r*.27,r*.29,'#fffbe4');faceOval(r*.32,-r*.04,r*.13,r*.14,'#efffff');
+  faceRect(-r*.13,r*.72,max(1,r*.2),max(1,r*.13),'#aff5de');
   restore()
 }
 function blink(t,f,p){let u=loop(t+p,f);return 1-sm(clamp(1-abs(u-.135)/.115))}
@@ -1145,10 +1171,13 @@ function guest(t){
   oval(1,33,49,27,'#e8babf');
   path('M-58 -14 Q-45 -68 2 -82 Q-25 -65 -32 -42 Q-49 -28 -55 -5 Z','#c8b8e5');
   path('M-56 -24 Q-37 -67 0 -84 Q26 -75 45 -48','#d6fbef',3);
-  for(let i=0;i<17;i++){let z=i*2.324,xx=sin(z)*(12+(i%3)*11),yy=-28-(i*13%39);ell(xx,yy,1+(i%3),1+(i%2),i%2?'#e2cbec':'#afabdc')}
+  for(let i=0;i<17;i++){let z=i*2.324,xx=sin(z)*(12+(i%3)*11),yy=-28-(i*13%39);faceOval(xx,yy,1+(i%3),1+(i%2),i%2?'#e2cbec':'#afabdc')}
   for(let d of [-1,1]){
-    ell(46*d,26,11,5,'#dd7499');ell(44*d,24,8,3,'#fc9aaa');
-    for(let i=-1;i<2;i++)pixelLine(44*d+i*5,22,43*d+i*5,25,'#ffcfbd',1);
+    faceOval(46*d,26,11,5,'#dd7499');faceOval(44*d,24,8,3,'#fc9aaa');
+    for(let i=-1;i<2;i++){
+      faceRect(44*d+i*5,22,1,2,'#ffcfbd');
+      faceRect(43*d+i*5,24,1,2,'#ffcfbd');
+    }
   }
   restore();
   for(let d of [-1,1]){
@@ -1157,11 +1186,11 @@ function guest(t){
     eye(d*28,5,13+surprise,blinkV,-d*.41+sin(t*1.8)*.5,1.1*(1-recover)-.42*recover,'#5eb7a8');
     let by=-18-6*surprise+2.2*d*(1-recover);path('M'+(d*21)+' '+by+' q'+(d*7)+' -4 '+(d*13)+' 0','#5c4783',2.5)
   }
-  if(surprise>.18){ell(0,24,5,7,'#52284d');ell(0,28,3,2,'#ef8e94')}
-  else if(recover>.3||bounce>.27){path('M-10 20 Q-1 22 10 20 Q8 33 0 33 Q-9 33 -10 20Z','#492140');ell(0,28,5,3,'#f98d93')}
+  if(surprise>.18){faceOval(0,24,5,7,'#52284d');faceOval(0,28,3,2,'#ef8e94')}
+  else if(recover>.3||bounce>.27){path('M-10 20 Q-1 22 10 20 Q8 33 0 33 Q-9 33 -10 20Z','#492140');faceOval(0,28,5,3,'#f98d93')}
   else path('M-9 21 Q-5 27 0 21 Q5 27 9 21','#371f46',2.5);
   restore();
-  if(surprise>0){save();at(72,-31-10*surprise);c.rotate(.16);c.scale(surprise,surprise);ink(-5,-21,11,22,'#562945');ink(-3,-20,7,19,'#ffe19c');ell(0,8,5,5,'#562945');ell(0,8,3,3,'#ffe19c');restore()}
+  if(surprise>0){save();at(72,-31-10*surprise);c.rotate(.16);c.scale(surprise,surprise);faceRect(-5,-21,11,22,'#562945');faceRect(-3,-20,7,19,'#ffe19c');faceOval(0,8,5,5,'#562945');faceOval(0,8,3,3,'#ffe19c');restore()}
   restore();
 
   save();at(signX,signY);c.rotate(angle);
